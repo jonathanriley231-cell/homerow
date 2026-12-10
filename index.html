@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homerow</title>
+<meta name="description" content="Typing practice that keeps your eyes on the screen.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#e8ecf0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131920" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top fade">
+  <div class="brand"><span class="cap" aria-hidden="true"></span>Homerow</div>
+  <nav>
+    <button class="tab on" data-view="practice">Practice</button>
+    <button class="tab" data-view="stats">Stats</button>
+  </nav>
+  <button id="theme" class="ghost" title="Switch between auto, light and dark">Auto</button>
+</header>
+
+<main>
+  <section id="practice" class="view">
+    <div class="settings fade">
+      <div class="seg" data-setting="mode">
+        <button data-v="smart">Smart</button>
+        <button data-v="sentences">Sentences</button>
+      </div>
+      <div class="seg" data-setting="length">
+        <button data-v="15s">15s</button>
+        <button data-v="30s">30s</button>
+        <button data-v="60s">60s</button>
+        <button data-v="25w">25 words</button>
+        <button data-v="50w">50 words</button>
+      </div>
+      <div class="seg" data-setting="hints">
+        <button data-v="next">Next key</button>
+        <button data-v="errors">Errors only</button>
+        <button data-v="off">Off</button>
+      </div>
+    </div>
+
+    <div class="live">
+      <span><b id="live-time">30</b><i id="live-time-unit">s</i></span>
+      <span><b id="live-wpm">0</b><i>wpm</i></span>
+      <span><b id="live-acc">100</b><i>%</i></span>
+    </div>
+
+    <div id="focus" class="focus"></div>
+
+    <div class="textbox" id="textbox">
+      <div class="text" id="text"></div>
+    </div>
+
+    <div id="result" class="result" hidden>
+      <div class="result-main">
+        <div><b id="r-wpm">0</b><i>wpm</i></div>
+        <div><b id="r-acc">0</b><i>% accuracy</i></div>
+      </div>
+      <p id="r-compare"></p>
+      <p id="r-weak"></p>
+      <p class="hint">Press <kbd>Tab</kbd> to go again</p>
+    </div>
+
+    <div id="keyboard" class="kbwrap"></div>
+
+    <p class="keys-help fade"><kbd>Tab</kbd> restart <kbd>Esc</kbd> stop</p>
+  </section>
+
+  <section id="stats" class="view" hidden>
+    <p id="s-empty" class="empty">No tests yet. Take one on the Practice page and your progress will show up here.</p>
+
+    <div id="s-body">
+      <div class="cards">
+        <div class="card"><b id="s-best">0</b><i>best wpm</i></div>
+        <div class="card"><b id="s-avg">0</b><i>avg wpm, last 10</i></div>
+        <div class="card"><b id="s-acc">0</b><i>avg accuracy, last 10</i></div>
+        <div class="card"><b id="s-tests">0</b><i>tests</i></div>
+        <div class="card"><b id="s-time">0m</b><i>time practiced</i></div>
+      </div>
+
+      <div class="panel">
+        <h2>Speed <span class="legend"><i class="sw line"></i>each test <i class="sw avg"></i>7-day average</span></h2>
+        <svg id="s-wpm-chart"></svg>
+      </div>
+
+      <div class="panel">
+        <h2>Accuracy</h2>
+        <svg id="s-acc-chart"></svg>
+      </div>
+
+      <div class="panel">
+        <h2>Your keyboard <span class="legend">green = strong, red = weak, plain = not enough data yet</span></h2>
+        <div id="s-heat" class="kbwrap"></div>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h2>Weakest keys</h2>
+          <table id="s-weak" class="tbl"></table>
+        </div>
+        <div class="panel">
+          <h2>Recent tests</h2>
+          <table id="s-recent" class="tbl"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel backup">
+      <h2>Backup</h2>
+      <p>Your stats live in this browser only. Save a backup file now and then so clearing browser data can't wipe them.</p>
+      <button id="s-export" class="btn">Save backup</button>
+      <label class="btn">Restore from file<input id="s-import" type="file" accept=".json,application/json" hidden></label>
+      <span id="s-msg" class="msg"></span>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
