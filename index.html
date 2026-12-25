@@ -27,54 +27,75 @@
 
 <main>
   <section id="practice" class="view">
-    <div class="settings fade">
-      <div class="seg" data-setting="mode">
-        <button data-v="smart">Smart</button>
-        <button data-v="sentences">Sentences</button>
+    <div class="device">
+      <div class="toolbar fade">
+        <div class="seg" data-setting="mode">
+          <button data-v="smart">Smart</button>
+          <button data-v="sentences">Sentences</button>
+          <button data-v="lessons">Lessons</button>
+        </div>
+        <div class="seg quiet" data-setting="length">
+          <button data-v="15s">15s</button>
+          <button data-v="30s">30s</button>
+          <button data-v="60s">60s</button>
+          <button data-v="25w">25 words</button>
+          <button data-v="50w">50 words</button>
+        </div>
       </div>
-      <div class="seg" data-setting="length">
-        <button data-v="15s">15s</button>
-        <button data-v="30s">30s</button>
-        <button data-v="60s">60s</button>
-        <button data-v="25w">25 words</button>
-        <button data-v="50w">50 words</button>
+
+      <div class="screen">
+        <div id="run">
+          <div class="live">
+            <span class="time"><b id="live-time">30</b><i id="live-time-unit">s</i></span>
+            <span><b id="live-wpm">0</b><i>wpm</i></span>
+            <span><b id="live-acc">100</b><i>% accuracy</i></span>
+          </div>
+          <div id="focus" class="focus"></div>
+          <div class="textbox" id="textbox">
+            <div class="text" id="text"></div>
+          </div>
+        </div>
+
+        <div id="result" class="result" hidden>
+          <div class="result-main">
+            <div><b id="r-wpm">0</b><i>wpm</i></div>
+            <div><b id="r-acc">0</b><i>% accuracy</i></div>
+          </div>
+          <div class="result-notes">
+            <p id="r-lesson" class="r-lesson" hidden></p>
+            <p id="r-compare"></p>
+            <p id="r-weak"></p>
+          </div>
+          <button id="r-again" class="primary"><span id="r-again-label">Go again</span> <kbd>Tab</kbd></button>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
       </div>
-      <div class="seg" data-setting="hints">
-        <button data-v="next">Next key</button>
-        <button data-v="errors">Errors only</button>
-        <button data-v="off">Off</button>
-      </div>
+
+      <div id="keyboard" class="kbwrap"></div>
     </div>
 
-    <div class="live">
-      <span><b id="live-time">30</b><i id="live-time-unit">s</i></span>
-      <span><b id="live-wpm">0</b><i>wpm</i></span>
-      <span><b id="live-acc">100</b><i>%</i></span>
-    </div>
-
-    <div id="focus" class="focus"></div>
-
-    <div class="textbox" id="textbox">
-      <div class="text" id="text"></div>
-    </div>
-
-    <div id="result" class="result" hidden>
-      <div class="result-main">
-        <div><b id="r-wpm">0</b><i>wpm</i></div>
-        <div><b id="r-acc">0</b><i>% accuracy</i></div>
+    <div class="under fade">
+      <div class="hints">
+        <span>Key hints</span>
+        <div class="seg quiet" data-setting="hints">
+          <button data-v="next">Next key</button>
+          <button data-v="errors">Errors only</button>
+          <button data-v="off">Off</button>
+        </div>
       </div>
-      <p id="r-compare"></p>
-      <p id="r-weak"></p>
-      <p class="hint">Press <kbd>Tab</kbd> to go again</p>
+      <div class="fingers-key">
+        <span class="p">Pinky</span><span class="r">Ring</span><span class="m">Middle</span><span class="i">Index</span>
+      </div>
+      <p class="keys-help"><kbd>Tab</kbd> New test</p>
     </div>
-
-    <div id="keyboard" class="kbwrap"></div>
-
-    <p class="keys-help fade"><kbd>Tab</kbd> restart <kbd>Esc</kbd> stop</p>
   </section>
 
   <section id="stats" class="view" hidden>
-    <p id="s-empty" class="empty">No tests yet. Take one on the Practice page and your progress will show up here.</p>
+    <div id="s-empty" class="empty">
+      <h2>Your progress starts with one test</h2>
+      <p>Finish a test and your speed, accuracy and weakest keys show up here.</p>
+      <button id="s-start" class="primary">Take a test</button>
+    </div>
 
     <div id="s-body">
       <div class="cards">
