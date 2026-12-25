@@ -13,10 +13,11 @@ export class Session {
     this.limitMs = limitMs;
     this.now = now;
     this.index = 0;
+    this.stuck = false;      // true after a wrong key, until the right one
     this.typed = [];
     this.keys = {};          // { key: { hits, misses, ms } }
-    this.correct = 0;        // correct keystrokes
-    this.total = 0;          // all keystrokes (backspace not counted)
+    this.correct = 0;        // letters typed right
+    this.total = 0;          // letters typed right + letters missed (one miss max per letter)
     this.start = null;
     this.last = null;        // time of the previous keystroke
     this.end = null;
@@ -37,6 +38,8 @@ export class Session {
   }
 
   // One printable character. Returns { index, correct } or null if the test is over.
+  // A wrong key keeps the cursor on the same letter. Extra wrong keys on that
+  // letter don't count again, so one slip is one mistake.
   press(ch) {
     if (this.done) return null;
     const t = this.now();
@@ -46,21 +49,23 @@ export class Session {
     const ok = ch === expected;
     const k = statKey(expected);
     const s = this.keys[k] || (this.keys[k] = { hits: 0, misses: 0, ms: 0 });
-    if (ok) { s.hits++; s.ms += t - this.last; this.correct++; }
-    else s.misses++;
+    if (!ok) {
+      if (!this.stuck) { s.misses++; this.total++; }
+      this.stuck = true;
+      this.last = t;
+      return { index: this.index, correct: false };
+    }
+    s.hits++;
+    s.ms += t - this.last;
+    this.correct++;
     this.total++;
     this.last = t;
+    this.stuck = false;
 
     this.typed.push(ch);
     this.index++;
     if (this.index >= this.text.length) this.end = t;
-    return { index: this.index, correct: ok };
-  }
-
-  backspace() {
-    if (this.done || this.index === 0) return;
-    this.index--;
-    this.typed.pop();
+    return { index: this.index, correct: true };
   }
 
   result() {

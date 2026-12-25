@@ -65,7 +65,7 @@ export function renderStats(data) {
   $('s-recent').innerHTML = '<tr><th>When</th><th>Mode</th><th>WPM</th><th>Acc</th></tr>' +
     sessions.slice(-10).reverse().map(s => {
       const when = new Date(s.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      const mode = (s.mode === 'smart' ? 'Smart' : 'Sentences') + ', ' + (LENGTH_LABEL[s.length] || s.length);
+      const mode = ({ smart: 'Smart', sentences: 'Sentences', lessons: 'Lesson' }[s.mode] || s.mode) + ', ' + (LENGTH_LABEL[s.length] || s.length);
       return `<tr><td>${when}</td><td>${mode}</td><td><b>${s.wpm}</b></td><td>${s.acc}%</td></tr>`;
     }).join('');
 }

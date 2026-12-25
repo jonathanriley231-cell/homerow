@@ -110,6 +110,14 @@ export function createKeyboard(el) {
       setTimeout(() => k.classList.remove('down'), 90);
     },
 
+    // Lessons: fade every letter/symbol key not in keys (a string). null = show all.
+    setActive(keys) {
+      for (const [base, list] of Object.entries(byKey)) {
+        const off = keys !== null && !WORD_KEYS.has(base) && base !== ' ' && !keys.includes(base);
+        for (const k of list) k.classList.toggle('dim', off);
+      }
+    },
+
     // Heatmap: colorFor(baseKey) returns a CSS color or null for no color.
     colorKeys(colorFor) {
       for (const [base, list] of Object.entries(byKey)) {

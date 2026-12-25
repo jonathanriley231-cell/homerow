@@ -2,6 +2,7 @@
 import { load, save, mergeKeyStats, weakestKeys } from './stats.js';
 import { smartText, sentenceText } from './generator.js';
 import { Session } from './typing.js';
+import { LESSONS, PASS, passed, keysUpTo, lessonText } from './lessons.js';
 import { createKeyboard } from './keyboard.js';
 import { renderStats, setupBackup } from './statspage.js';
 
@@ -10,6 +11,7 @@ const SMART_MIN_SESSIONS = 3;
 const DAY = 86400000;
 
 let data = load();
+lessonState(data);
 let session = null;
 let spans = [];        // one span per character of the text
 let focus = [];        // weak keys this test is aimed at
@@ -17,6 +19,12 @@ let ticker = null;
 let finished = false;
 const kb = createKeyboard($('keyboard'));
 $('keyboard').classList.add('fingers');
+
+// Lesson progress: at = lesson being practiced, unlocked = furthest one opened.
+function lessonState(d) {
+  d.lessons = { at: 0, unlocked: 0, ...d.lessons };
+  return d.lessons;
+}
 
 // ---------- settings ----------
 
@@ -77,6 +85,7 @@ for (const t of document.querySelectorAll('.tab')) {
 // ---------- text ----------
 
 function makeWords(count) {
+  if (data.settings.mode === 'lessons') return lessonText(data.lessons.at, count);
   return data.settings.mode === 'sentences'
     ? sentenceText(count)
     : smartText(focus, count);
@@ -135,6 +144,19 @@ function moveCaret(from, to) {
 
 function showFocus() {
   const el = $('focus');
+  el.classList.toggle('lesson', data.settings.mode === 'lessons');
+  if (data.settings.mode === 'lessons') {
+    const { at, unlocked } = data.lessons;
+    const l = LESSONS[at];
+    const keys = [...l.keys].map(k => `<kbd>${k}</kbd>`).join(' ');
+    const track = LESSONS.map((x, i) => {
+      const cls = i === at ? 'here' : i < unlocked ? 'done' : i === unlocked ? 'open' : '';
+      return `<button class="step ${cls}" data-at="${i}" title="Lesson ${i + 1}: ${x.keys[0]} and ${x.keys[1]}" ${i > unlocked ? 'disabled' : ''}></button>`;
+    }).join('');
+    el.innerHTML = `<div class="track">${track}</div>`
+      + `<p><b>Lesson ${at + 1} of ${LESSONS.length}</b> ${keys} <span class="tip">${l.tip}</span></p>`;
+    return;
+  }
   if (data.settings.mode !== 'smart') { el.textContent = ''; return; }
   if (data.sessions.length < SMART_MIN_SESSIONS) {
     const left = SMART_MIN_SESSIONS - data.sessions.length;
@@ -145,6 +167,14 @@ function showFocus() {
     el.textContent = 'No weak keys yet. Nice.';
   }
 }
+
+$('focus').addEventListener('click', e => {
+  const b = e.target.closest('.step');
+  if (!b || b.disabled) return;
+  data.lessons.at = Number(b.dataset.at);
+  save(data);
+  newTest();
+});
 
 // ---------- test lifecycle ----------
 
@@ -160,13 +190,20 @@ function newTest() {
   renderText(text);
   moveCaret(-1, 0);
   showFocus();
+  kb.setActive(data.settings.mode === 'lessons' ? keysUpTo(data.lessons.at) : null);
   $('result').hidden = true;
-  $('textbox').hidden = false;
+  $('run').hidden = false;
+  setBar(0);
   $('live-time').textContent = len.ms ? len.ms / 1000 : 0;
   $('live-time-unit').textContent = len.ms ? 's' : ` / ${len.words}`;
   $('live-wpm').textContent = '0';
   $('live-acc').textContent = '100';
   document.body.classList.remove('typing');
+}
+
+// Thin line under the text: how far through the test you are (0 to 1).
+function setBar(part) {
+  $('bar').style.transform = `scaleX(${Math.min(1, Math.max(0, part))})`;
 }
 
 function stopTest() {
@@ -180,7 +217,10 @@ function tick() {
   if (session.done) { finish(); return; }
   const r = session.result();
   const len = parseLength(data.settings.length);
-  if (len.ms) $('live-time').textContent = Math.max(0, Math.ceil((len.ms - r.ms) / 1000));
+  if (len.ms) {
+    $('live-time').textContent = Math.max(0, Math.ceil((len.ms - r.ms) / 1000));
+    setBar(r.ms / len.ms);
+  }
   $('live-wpm').textContent = r.wpm;
   $('live-acc').textContent = r.acc;
 }
@@ -190,10 +230,17 @@ function updateWordCount() {
   if (!len.words) return;
   const doneWords = session.text.slice(0, session.index).split(' ').length - 1;
   $('live-time').textContent = doneWords;
+  setBar(session.index / session.text.length);
+}
+
+// Lessons are slower on purpose, so lessons and normal tests are compared separately.
+function sameKind() {
+  const lessons = data.settings.mode === 'lessons';
+  return data.sessions.filter(s => (s.mode === 'lessons') === lessons);
 }
 
 function average7(before) {
-  const recent = data.sessions.filter(s => s.at >= before - 7 * DAY && s.at < before);
+  const recent = sameKind().filter(s => s.at >= before - 7 * DAY && s.at < before);
   if (!recent.length) return null;
   return Math.round(recent.reduce((a, s) => a + s.wpm, 0) / recent.length);
 }
@@ -205,12 +252,16 @@ function finish() {
   const r = session.result();
   const at = Date.now();
   const avg = average7(at);
+  const before = sameKind();
+  const best = before.length ? Math.max(...before.map(s => s.wpm)) : null;
+  const lesson = data.settings.mode === 'lessons' ? data.lessons.at : null;
 
   // Skip empty tests (nothing typed right).
   if (r.wpm > 0) {
     data.sessions.push({
       at, mode: data.settings.mode, length: data.settings.length,
       wpm: r.wpm, acc: r.acc, ms: r.ms, keys: r.keys,
+      ...(lesson === null ? {} : { lesson }),
     });
     data.keys = mergeKeyStats(data.keys, r.keys);
     save(data);
@@ -222,9 +273,15 @@ function finish() {
   showFocus();
   $('r-wpm').textContent = r.wpm;
   $('r-acc').textContent = r.acc;
-  $('r-compare').textContent = avg === null
+  const isBest = best !== null && r.wpm > best;
+  $('result').classList.toggle('best', isBest);
+  $('r-compare').textContent = isBest
+    ? `New personal best. The old one was ${best} wpm.`
+    : avg === null
     ? 'Your first test this week.'
-    : r.wpm >= avg
+    : r.wpm === avg
+      ? `Right on your 7-day average of ${avg}.`
+    : r.wpm > avg
       ? `${r.wpm - avg} above your 7-day average of ${avg}.`
       : `${avg - r.wpm} below your 7-day average of ${avg}.`;
   const missed = Object.entries(r.keys)
@@ -233,10 +290,39 @@ function finish() {
     .slice(0, 3)
     .map(([k]) => `<kbd>${k === ' ' ? 'space' : k.replace('<', '&lt;')}</kbd>`);
   $('r-weak').innerHTML = missed.length ? 'Most missed: ' + missed.join(' ') : 'No missed keys. Clean run.';
-  $('textbox').hidden = true;
+  showLessonResult(lesson, r);
+  $('run').hidden = true;
   $('result').hidden = false;
+  setBar(1);
   kb.showNext(null);
 }
+
+// Lessons: unlock the next one after a good run, or say what's still needed.
+function showLessonResult(lesson, r) {
+  const el = $('r-lesson');
+  el.hidden = lesson === null;
+  $('r-again-label').textContent = 'Go again';
+  if (lesson === null) return;
+  const ok = passed(r);
+  el.classList.toggle('pass', ok);
+  const last = lesson === LESSONS.length - 1;
+  if (ok && last) {
+    el.textContent = 'Passed the last lesson. You know every key. Switch to Smart to build speed.';
+  } else if (ok) {
+    const l = data.lessons;
+    l.unlocked = Math.max(l.unlocked, lesson + 1);
+    l.at = lesson + 1;
+    save(data);
+    el.textContent = `Lesson ${lesson + 1} passed.`;
+    $('r-again-label').textContent = `Start lesson ${lesson + 2}`;
+  } else {
+    el.textContent = `To pass: ${PASS.acc}% accuracy and ${PASS.wpm} wpm. Slow down and stay accurate.`;
+  }
+  showFocus();
+}
+
+$('r-again').addEventListener('click', e => { e.currentTarget.blur(); newTest(); });
+$('s-start').addEventListener('click', e => { e.currentTarget.blur(); showView('practice'); });
 
 // ---------- keys ----------
 
@@ -254,13 +340,8 @@ document.addEventListener('keydown', e => {
 
   if (e.key === 'Backspace') {
     e.preventDefault();
-    const from = session.index;
-    session.backspace();
-    if (session.index !== from) {
-      spans[session.index].classList.remove('ok', 'bad');
-      moveCaret(from, session.index);
-      updateWordCount();
-    }
+    // Wrong letters never go in, so there is nothing to delete. Just clear the red.
+    if (spans[session.index]) spans[session.index].classList.remove('bad');
     return;
   }
 
@@ -275,9 +356,15 @@ document.addEventListener('keydown', e => {
   const expected = session.text[from];
   const res = session.press(e.key);
   if (!res) { finish(); return; }
-  spans[from].classList.add(res.correct ? 'ok' : 'bad');
-  if (res.correct) kb.press(e.key);
-  else kb.flashError(e.key, expected);
+  if (!res.correct) {
+    // Stay on this letter until the right key is pressed.
+    spans[from].classList.add('bad');
+    kb.flashError(e.key, expected);
+    return;
+  }
+  spans[from].classList.remove('bad');
+  spans[from].classList.add('ok');
+  kb.press(e.key);
   extendText();
   moveCaret(from, session.index);
   updateWordCount();
@@ -296,6 +383,7 @@ document.addEventListener('mousemove', () => document.body.classList.remove('typ
 
 setupBackup(() => data, d => {
   data = d;
+  lessonState(data);
   save(data);
   paintSettings();
   renderStats(data);

@@ -68,7 +68,11 @@ export function lineChart(svg, points, opts = {}) {
 
   const path = vals => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
 
-  if (n > 1) el('path', { d: path(ys), class: 'line' }, svg);
+  if (n > 1) {
+    const base = H - PAD.b;
+    el('path', { d: `${path(ys)} L${x(n - 1).toFixed(1)},${base} L${x(0).toFixed(1)},${base} Z`, class: 'area' }, svg);
+    el('path', { d: path(ys), class: 'line' }, svg);
+  }
   if (opts.avg && n > 1) el('path', { d: path(rollingAverage(points, 7 * 86400000)), class: 'avg' }, svg);
 
   points.forEach((p, i) => {
